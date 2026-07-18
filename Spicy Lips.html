@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Spicy Lips | Mobile-Optimized Ordering System</title>
+    <style>
+        /* ==========================================================================
+           1. CORE CONFIGURATION & DESIGN TOKENS (DARK MODE DEFAULT)
+           ========================================================================== */
+        :root {
+            --bg-color: #000000;
+            --surface-color: #121212;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --text-muted: rgba(255, 255, 255, 0.35);
+            --accent-color: #ff3b30; /* iOS Red */
+            --success-color: #34c759; /* iOS Green */
+            --glass-bg: rgba(25, 25, 25, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-blur: blur(30px);
+            
+            /* Responsive Radii */
+            --radius-sm: 10px;
+            --radius-md: 18px;
+            --radius-lg: 28px;
+            --radius-pill: 100px;
+            
+            --transition-bounce: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.2);
+            --transition-smooth: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        /* LIGHT MODE OVERRIDES */
+        body.light-theme {
+            --bg-color: #f2f2f7;
+            --surface-color: #ffffff;
+            --text-primary: #1c1c1e;
+            --text-secondary: #3a3a3c;
+            --text-muted: #8e8e93;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.4;
+            padding-bottom: env(safe-area-inset-bottom);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* ==========================================================================
+           2. IMMERSIVE LIVING BACKGROUND
+           ========================================================================== */
+        .background-container {
+            position: fixed;
+            top: -5%; left: -5%; width: 110vw; height: 110vh; z-index: -2;
+            background-image: url('https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1200&q=80');
+            background-size: cover; background-position: center;
+            filter: brightness(0.18) contrast(1.1) saturate(1.1);
+            animation: panBackground 45s linear infinite alternate;
+            transition: var(--transition-smooth);
+        }
+        body.light-theme .background-container {
+            filter: brightness(1.0) contrast(0.8) opacity(0.06);
+        }
+
+        .background-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1;
+            background: radial-gradient(circle at center, transparent 20%, var(--bg-color) 100%);
+        }
+        @keyframes panBackground {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-2%, -2%) scale(1.04); }
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            transition: var(--transition-smooth);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 14px 28px; border-radius: var(--radius-pill); font-size: 1rem;
+            font-weight: 600; text-decoration: none; display: inline-flex;
+            align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+            border: none; transition: var(--transition-bounce);
+        }
+        .btn-primary { background: var(--accent-color); color: white; }
+        .btn-primary:active { transform: scale(0.96); opacity: 0.9; }
+        .btn-secondary { background: rgba(255,255,255,0.08); color: var(--text-primary); border: 1px solid var(--glass-border); }
+        body.light-theme .btn-secondary { background: rgba(0,0,0,0.04); }
+        .btn-secondary:active { opacity: 0.7; }
+
+        /* ==========================================================================
+           3. HYBRID NAVIGATION SYSTEM & TOGGLES
+           ========================================================================== */
+        nav {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 1000px; z-index: 1000; display: flex;
+            justify-content: space-between; align-items: center; padding: 12px 24px;
+            border-radius: var(--radius-pill); transition: var(--transition-smooth);
+        }
+        .logo { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-primary); text-decoration: none; cursor: pointer; }
+        .logo span { color: var(--accent-color); }
+        
+        .desktop-nav-links { display: flex; gap: 25px; list-style: none; align-items: center; }
+        .desktop-nav-links a { color: var(--text-secondary); text-decoration: none; font-weight: 500; font-size: 0.95rem; transition: var(--transition-smooth); cursor: pointer; }
+        .desktop-nav-links a:hover { color: var(--text-primary); }
+
+        .nav-cart-trigger {
+            position: relative; background: #ffffff; color: #000000; padding: 8px 16px;
+            border-radius: var(--radius-pill); font-weight: 600; border: none; cursor: pointer;
+            display: flex; align-items: center; gap: 6px; font-size: 0.9rem; transition: var(--transition-smooth);
+        }
+        body.light-theme .nav-cart-trigger { background: #1c1c1e; color: #ffffff; }
+        .cart-count-badge { background: var(--accent-color); color: white; font-size: 0.75rem; font-weight: 700; height: 18px; min-width: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+
+        /* DAY AND NIGHT MODE FLOATING SWITCH */
+        .floating-theme-toggle {
+            position: fixed; top: 20px; right: 20px; z-index: 1001;
+            width: 44px; height: 44px; border-radius: 50%;
+            background: var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border); color: var(--text-primary);
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+            transition: var(--transition-bounce); box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .floating-theme-toggle:active { transform: scale(0.9); }
+        .floating-theme-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+        
+        .theme-sun { display: none; }
+        .theme-moon { display: block; }
+        body.light-theme .theme-sun { display: block; }
+        body.light-theme .theme-moon { display: none; }
+
+        /* Bottom Tab Bar for Mobile */
+        .mobile-tab-bar {
+            display: none; position: fixed; bottom: 0; left: 0; width: 100%;
+            height: 68px; z-index: 1000; border-top: 1px solid var(--glass-border);
+            padding-bottom: env(safe-area-inset-bottom); justify-content: space-around; align-items: center;
+        }
+        .tab-item {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: var(--text-secondary); text-decoration: none; font-size: 0.65rem; font-weight: 600;
+            background: none; border: none; flex: 1; height: 100%; cursor: pointer; gap: 4px;
+            touch-action: manipulation;
+        }
+        .tab-item.active { color: var(--accent-color); }
+        .tab-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; pointer-events: none; }
+        .tab-item.active svg { stroke: var(--accent-color); }
+        .tab-cart-wrapper { position: relative; }
+        .tab-cart-badge { position: absolute; top: -5px; right: -10px; background: var(--accent-color); color: white; font-size: 0.7rem; font-weight: 700; border-radius: 10px; min-width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
+
+        @media (max-width: 768px) {
+            nav { display: none; }
+            .mobile-tab-bar { display: flex; }
+        }
+
+        /* ==========================================================================
+           4. ROUTABLE CONTAINER & VIEWS
+           ========================================================================== */
+        .view { display: none; width: 100%; min-height: 100vh; padding-top: 100px; animation: fadeIn 0.3s ease-out forwards; }
+        .view.active { display: block; }
+        
+        @media (max-width: 768px) {
+            .view { padding-top: 40px; padding-bottom: 90px; }
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ==========================================================================
+           5. VIEW: HOME
+           ========================================================================== */
+        #view-home { padding-top: 0; }
+        header { height: 85vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 20px; }
+        .hero-status { background: rgba(255,255,255,0.08); border: 1px solid var(--glass-border); padding: 6px 14px; border-radius: var(--radius-pill); font-size: 0.8rem; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
+        body.light-theme .hero-status { background: rgba(0,0,0,0.04); }
+        .live-dot { width: 6px; height: 6px; background: var(--success-color); border-radius: 50%; box-shadow: 0 0 8px var(--success-color); }
+        
+        h1 { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 900; letter-spacing: -1.5px; line-height: 1.1; margin-bottom: 15px; color: var(--text-primary); }
+        .hero-desc { font-size: clamp(1rem, 2vw, 1.25rem); color: var(--text-secondary); max-width: 500px; margin-bottom: 30px; }
+
+        /* ==========================================================================
+           6. VIEW: MENU
+           ========================================================================== */
+        .menu-wrapper { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+        .menu-title { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 20px; text-align: center; }
+        
+        .menu-filters { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 16px 0; margin-bottom: 20px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .menu-filters::-webkit-scrollbar { display: none; }
+        .filter-btn { background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border); color: var(--text-secondary); padding: 8px 18px; border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: var(--transition-smooth); }
+        body.light-theme .filter-btn { background: rgba(0,0,0,0.04); }
+        .filter-btn.active { background: #ffffff; color: #000000; border-color: #ffffff; }
+        body.light-theme .filter-btn.active { background: #1c1c1e; color: #ffffff; border-color: #1c1c1e; }
+
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        
+        @media (max-width: 550px) {
+            .menu-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        }
+
+        .menu-item { border-radius: var(--radius-md); overflow: hidden; background: rgba(18,18,18,0.7); border: 1px solid var(--glass-border); display: flex; flex-direction: column; transition: var(--transition-smooth); }
+        body.light-theme .menu-item { background: rgba(255,255,255,0.8); }
+        .menu-img-holder { width: 100%; height: 200px; overflow: hidden; position: relative; background: #222; }
+        
+        @media (max-width: 550px) {
+            .menu-img-holder { height: 125px; }
+        }
+        
+        .menu-img { width: 100%; height: 100%; object-fit: cover; }
+        .menu-details { padding: 16px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        
+        @media (max-width: 550px) {
+            .menu-details { padding: 10px; }
+        }
+
+        .item-meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; margin-bottom: 6px; }
+        .item-name { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.3px; line-height: 1.2; }
+        .item-price { font-weight: 700; color: var(--accent-color); font-size: 1rem; white-space: nowrap; }
+        
+        @media (max-width: 550px) {
+            .item-name { font-size: 0.9rem; }
+            .item-price { font-size: 0.85rem; }
+        }
+
+        .item-description { color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        
+        @media (max-width: 550px) {
+            .item-description { display: none; }
+        }
+
+        .action-add-btn { width: 100%; padding: 10px; background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border); border-radius: var(--radius-pill); color: var(--text-primary); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: var(--transition-smooth); }
+        body.light-theme .action-add-btn { background: rgba(0,0,0,0.04); }
+        .action-add-btn:active { background: #ffffff; color: #000000; }
+        body.light-theme .action-add-btn:active { background: #1c1c1e; color: #ffffff; }
+
+        /* ==========================================================================
+           7. VIEW: CHECKOUT
+           ========================================================================== */
+        .checkout-container { 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            padding: 0 16px; 
+            display: grid; 
+            grid-template-columns: 1.4fr 1fr; 
+            gap: 30px; 
+            align-items: start; 
+        }
+        
+        @media (max-width: 850px) {
+            .checkout-container { 
+                grid-template-columns: 1fr; 
+                display: flex; 
+                flex-direction: column; 
+                gap: 20px;
+            }
+        }
+
+        .sticky-summary {
+            position: static;
+        }
+        @media (min-width: 851px) {
+            .sticky-summary {
+                position: sticky;
+                top: 100px;
+            }
+        }
+
+        .checkout-card { background: rgba(18,18,18,0.7); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 24px; transition: var(--transition-smooth); }
+        body.light-theme .checkout-card { background: rgba(255,255,255,0.8); }
+        @media (max-width: 550px) { .checkout-card { padding: 16px; border-radius: var(--radius-md); } }
+
+        .checkout-card h3 { font-size: 1.3rem; font-weight: 700; margin-bottom: 18px; letter-spacing: -0.3px; }
+
+        .input-block { margin-bottom: 16px; }
+        .input-block label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        
+        .native-input { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); color: var(--text-primary); padding: 12px 16px; border-radius: var(--radius-sm); font-size: 16px; outline: none; font-family: inherit; transition: var(--transition-smooth); }
+        body.light-theme .native-input { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.1); }
+        .native-input:focus { border-color: var(--accent-color); }
+        
+        .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* Custom UI Layout Wrapper for Geolocation integration */
+        .geo-input-container { display: flex; gap: 8px; align-items: center; }
+        .btn-geo-fetcher { padding: 0 16px; height: 48px; border-radius: var(--radius-sm); font-size: 1.1rem; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border); color: var(--text-primary); cursor: pointer; transition: var(--transition-smooth); }
+        body.light-theme .btn-geo-fetcher { background: rgba(0,0,0,0.04); }
+        .btn-geo-fetcher:active { transform: scale(0.95); background: var(--accent-color); color: white; }
+
+        .segment-wrapper { display: flex; background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); padding: 3px; border-radius: var(--radius-sm); margin-bottom: 20px; }
+        body.light-theme .segment-wrapper { background: rgba(0,0,0,0.04); }
+        .segment-btn { flex: 1; padding: 10px; border: none; background: transparent; color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; border-radius: 6px; cursor: pointer; }
+        .segment-btn.active { background: #2c2c2e; color: white; }
+        body.light-theme .segment-btn.active { background: #ffffff; color: black; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+        .payment-panel { display: none; }
+        .payment-panel.active { display: block; }
+
+        .cart-mini-list { max-height: 260px; overflow-y: auto; margin-bottom: 16px; }
+        .cart-mini-item { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,0.2); padding: 8px; border-radius: var(--radius-sm); margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.03); }
+        body.light-theme .cart-mini-item { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.02); }
+        .cart-mini-img { width: 50px; height: 50px; border-radius: 6px; object-fit: cover; }
+        .cart-mini-info { flex-grow: 1; }
+        .cart-mini-name { font-size: 0.85rem; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+        .cart-mini-price { color: var(--accent-color); font-size: 0.8rem; font-weight: 700; margin-top: 2px; }
+        
+        .qty-picker { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: var(--radius-pill); }
+        body.light-theme .qty-picker { background: rgba(0,0,0,0.05); }
+        .qty-picker button { background: none; border: none; color: var(--text-primary); font-weight: 700; width: 18px; height: 18px; cursor: pointer; }
+        .qty-picker span { font-size: 0.8rem; font-weight: 600; min-width: 12px; text-align: center; }
+
+        .bill-row { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 8px; }
+        .bill-row.total { color: var(--text-primary); font-size: 1.3rem; font-weight: 800; border-top: 1px solid var(--glass-border); padding-top: 14px; margin-top: 14px; }
+
+        .submit-order-btn { width: 100%; margin-top: 16px; padding: 16px; font-size: 1.05rem; }
+        .empty-notice { text-align: center; padding: 30px 0; font-size: 0.85rem; color: var(--text-muted); font-style: italic; }
+
+        /* ==========================================================================
+           8. VIEW: SUCCESS
+           ========================================================================== */
+        #view-success { padding-top: 40px; }
+        .success-wrapper { max-width: 450px; margin: 0 auto; padding: 30px 16px; text-align: center; }
+        .ios-icon-check { width: 70px; height: 70px; background: rgba(52,199,89,0.1); border: 2px solid var(--success-color); color: var(--success-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 2rem; font-weight: bold; }
+
+        #toast-box { position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: 90%; max-width: 340px; }
+        .toast-msg { background: rgba(28,28,30,0.95); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(10px); color: white; padding: 10px 18px; border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 500; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.4); animation: slideIn 0.3s cubic-bezier(0.1, 0.9, 0.2, 1) forwards; }
+        body.light-theme .toast-msg { background: rgba(255,255,255,0.95); color: black; border-color: rgba(0,0,0,0.1); }
+        @keyframes slideIn { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .spinner { width: 20px; height: 20px; border: 2.5px solid rgba(255,255,255,0.2); border-radius: 50%; border-top-color: white; animation: turn 0.8s linear infinite; display: none; margin: 0 auto; }
+        @keyframes turn { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="background-container"></div>
+    <div class="background-overlay"></div>
+
+    <button class="floating-theme-toggle" onclick="app.toggleTheme()" aria-label="Switch Mode">
+        <svg class="theme-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <svg class="theme-sun" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707m12.828 5.657a5 5 0 11-10 0 5 5 0 0110 0z"></path></svg>
+    </button>
+
+    <nav class="glass-panel">
+        <a class="logo" onclick="app.navigate('home')">Spicy<span>Lips</span></a>
+        <ul class="desktop-nav-links">
+            <li><a onclick="app.navigate('home')">Home</a></li>
+            <li><a onclick="app.navigate('menu')">Menu</a></li>
+        </ul>
+        <button class="nav-cart-trigger" onclick="app.navigate('checkout')">
+            Cart <span class="cart-count-badge" id="badge-desktop">0</span>
+        </button>
+    </nav>
+
+    <div class="mobile-tab-bar glass-panel">
+        <button class="tab-item active" id="tab-home" onclick="app.navigate('home')">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Home
+        </button>
+        <button class="tab-item" id="tab-menu" onclick="app.navigate('menu')">
+            <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            Menu
+        </button>
+        <button class="tab-item" id="tab-checkout" onclick="app.navigate('checkout')">
+            <div class="tab-cart-wrapper">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                <span class="tab-cart-badge" id="badge-mobile">0</span>
+            </div>
+            Cart
+        </button>
+    </div>
+
+    <main id="view-home" class="view active">
+        <header>
+            <div class="hero-status"><div class="live-dot"></div> Open Until 1 A.M.</div>
+            <h1>Spicy Lips</h1>
+            <p class="hero-desc">Kumasi's premium late-night kitchen. Freshly grilled tilapia, authentic Ivorian Atieke, and extreme comfort food.</p>
+            <div style="display:flex; gap:10px; width: 100%; max-width:340px;">
+                <button class="btn btn-primary" style="flex:1;" onclick="app.navigate('menu')">View Menu</button>
+                <a href="tel:+233559206640" class="btn btn-secondary" style="flex:1;">Call Kitchen</a>
+            </div>
+        </header>
+    </main>
+
+    <main id="view-menu" class="view">
+        <div class="menu-wrapper">
+            <h2 class="menu-title">Our Kitchen Menu</h2>
+            <div class="menu-filters" id="filter-bar"></div>
+            <div class="menu-grid" id="grid-container"></div>
+        </div>
+    </main>
+
+    <main id="view-checkout" class="view">
+        <div class="checkout-container">
+            
+            <div style="width:100%; display:flex; flex-direction:column; gap:20px;">
+                <div class="checkout-card">
+                    <h3>Delivery Location</h3>
+                    <div class="split-row">
+                        <div class="input-block">
+                            <label>First Name</label>
+                            <input type="text" class="native-input" id="inp-fname" placeholder="Kofi">
+                        </div>
+                        <div class="input-block">
+                            <label>Last Name</label>
+                            <input type="text" class="native-input" id="inp-lname" placeholder="Mensah">
+                        </div>
+                    </div>
+                    <div class="input-block">
+                        <label>Contact Phone Number</label>
+                        <input type="tel" class="native-input" id="inp-phone" placeholder="055 920 6640">
+                    </div>
+                    <div class="input-block">
+                        <label>Delivery Location Description</label>
+                        <div class="geo-input-container">
+                            <input type="text" class="native-input" id="inp-address" placeholder="e.g. KNUST, West End Room 12">
+                            <button type="button" class="btn-geo-fetcher" id="btn-lock-geo" onclick="app.fetchCoordinates()" title="Auto-Pin Live Location">📍</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="checkout-card">
+                    <h3>Secure Payout</h3>
+                    <div class="segment-wrapper">
+                        <button class="segment-btn active" id="seg-momo" onclick="app.togglePay('momo')">Mobile Money</button>
+                        <button class="segment-btn" id="seg-card" onclick="app.togglePay('card')">Bank Card</button>
+                    </div>
+
+                    <div id="panel-momo" class="payment-panel active">
+                        <div class="input-block">
+                            <label>Network Provider</label>
+                            <select class="native-input" style="background-color:rgba(0,0,0,0.1); color: inherit;">
+                                <option>MTN Mobile Money</option>
+                                <option>Telecel Cash</option>
+                                <option>AT Money</option>
+                            </select>
+                        </div>
+                        <div class="input-block">
+                            <label>Wallet Phone Number</label>
+                            <input type="tel" class="native-input" placeholder="055 000 0000">
+                        </div>
+                    </div>
+
+                    <div id="panel-card" class="payment-panel">
+                        <div class="input-block">
+                            <label>Card Number</label>
+                            <input type="text" class="native-input" placeholder="4000 1234 5678 9010">
+                        </div>
+                        <div class="split-row">
+                            <div class="input-block">
+                                <label>Expiry Date</label>
+                                <input type="text" class="native-input" placeholder="MM/YY">
+                            </div>
+                            <div class="input-block">
+                                <label>Security CVV</label>
+                                <input type="password" class="native-input" placeholder="•••">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="checkout-card sticky-summary">
+                <h3>Basket Summary</h3>
+                <div class="cart-mini-list" id="cart-item-sink"></div>
+                
+                <div class="bill-row"><span>Items Subtotal</span><span id="txt-sub">GH₵ 0.00</span></div>
+                <div class="bill-row"><span>Delivery Run</span><span id="txt-del">GH₵ 20.00</span></div>
+                <div class="bill-row total"><span>Total Amount</span><span id="txt-total">GH₵ 0.00</span></div>
+
+                <button class="btn btn-primary submit-order-btn" id="btn-submit-order" onclick="app.executePayment()">
+                    <span id="txt-btn-label">Confirm Order</span>
+                    <div class="spinner" id="pay-spinner"></div>
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <main id="view-success" class="view">
+        <div class="success-wrapper">
+            <div class="ios-icon-check">✓</div>
+            <h2 style="font-size:1.8rem; margin-bottom:10px;">Redirecting to WhatsApp...</h2>
+            <p style="color: var(--text-secondary); font-size:0.95rem; margin-bottom:24px;">Your order payload details were generated successfully. We are linking you to WhatsApp to dispatch your checkout script immediately.</p>
+            <button class="btn btn-secondary" onclick="app.clearAndReset()">Back to Kitchen Home</button>
+        </div>
+    </main>
+
+    <div id="toast-box"></div>
+
+    <script>
+        const app = {
+            state: {
+                cart: [],
+                currentView: 'home',
+                activePayMethod: 'momo',
+                deliveryCharge: 20,
+                latLngMapUrl: "" // Holds the generated Google Maps hyperlink
+            },
+
+            database: [
+                { id: "sp-1", title: "Premium Atieke & Tilapia", price: 120, category: "signature", img: "https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?auto=format&fit=crop&w=500&q=80" },
+                { id: "sp-2", title: "Spicy Garlic Seafood Platter", price: 175, category: "seafood", img: "https://images.unsplash.com/photo-1559742811-822873691df8?auto=format&fit=crop&w=500&q=80" },
+                { id: "sp-3", title: "Loaded Assorted Noodles", price: 95, category: "comfort", img: "https://images.unsplash.com/photo-1612929633738-8fe01f7c8166?auto=format&fit=crop&w=500&q=80" },
+                { id: "sp-4", title: "Flame Grilled Tilapia (Solo)", price: 90, category: "signature", img: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=500&q=80" },
+                { id: "sp-5", title: "Late Night Egg & Sausage Fries", price: 75, category: "comfort", img: "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=500&q=80" },
+                { id: "sp-6", title: "Spicy Dusted Fries Platter", price: 45, category: "sides", img: "https://images.unsplash.com/photo-1576107232684-1279f390859f?auto=format&fit=crop&w=500&q=80" },
+                { id: "sp-7", title: "Local Brewed Sobolo Jar", price: 15, category: "drinks", img: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=500&q=80" }
+            ],
+
+            init() {
+                this.renderMenuGrid('all');
+                this.loadSavedTheme();
+                window.scrollTo(0, 0);
+            },
+
+            toggleTheme() {
+                document.body.classList.toggle('light-theme');
+                const isLight = document.body.classList.contains('light-theme');
+                localStorage.setItem('spicyTheme', isLight ? 'light' : 'dark');
+                this.toast(isLight ? "☀️ Light mode activated" : "🌙 Dark mode activated");
+            },
+
+            loadSavedTheme() {
+                const savedTheme = localStorage.getItem('spicyTheme');
+                if (savedTheme === 'light') {
+                    document.body.classList.add('light-theme');
+                }
+            },
+
+            toast(message) {
+                const box = document.getElementById('toast-box');
+                const el = document.createElement('div');
+                el.className = 'toast-msg';
+                el.innerText = message;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 2500);
+            },
+
+            navigate(viewId) {
+                document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+                document.getElementById(`view-${viewId}`).classList.add('active');
+                
+                document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+                const targetedTab = document.getElementById(`tab-${viewId}`);
+                if(targetedTab) targetedTab.classList.add('active');
+
+                this.state.currentView = viewId;
+                window.scrollTo(0,0);
+
+                if(viewId === 'checkout') this.refreshCheckoutCore();
+            },
+
+            renderMenuGrid(categoryFilter = 'all') {
+                const grid = document.getElementById('grid-container');
+                const filterBar = document.getElementById('filter-bar');
+                grid.innerHTML = '';
+
+                if(filterBar.innerHTML === '') {
+                    const classes = ['all', 'signature', 'seafood', 'comfort', 'sides', 'drinks'];
+                    classes.forEach(cls => {
+                        const b = document.createElement('button');
+                        b.className = `filter-btn ${cls === 'all' ? 'active' : ''}`;
+                        b.innerText = cls.toUpperCase();
+                        b.onclick = (e) => {
+                            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+                            e.target.classList.add('active');
+                            this.renderMenuGrid(cls);
+                        };
+                        filterBar.appendChild(b);
+                    });
+                }
+
+                const listData = categoryFilter === 'all' ? this.database : this.database.filter(d => d.category === categoryFilter);
+                listData.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'menu-item';
+                    card.innerHTML = `
+                        <div class="menu-img-holder">
+                            <img class="menu-img" src="${item.img}" alt="${item.title}" loading="lazy"/>
+                        </div>
+                        <div class="menu-details">
+                            <div class="item-meta">
+                                <span class="item-name">${item.title}</span>
+                                <span class="item-price">GH₵ ${item.price}</span>
+                            </div>
+                            <p class="item-description">Fresh premium ingredients prepared under clean hyper-local standards.</p>
+                            <button class="action-add-btn" onclick="app.pushToCart('${item.id}')">Add to Basket</button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            },
+
+            pushToCart(itemId) {
+                const matchedItem = this.database.find(d => d.id === itemId);
+                const insideItem = this.state.cart.find(c => c.id === itemId);
+
+                if(insideItem) {
+                    insideItem.quantity += 1;
+                } else {
+                    this.state.cart.push({ ...matchedItem, quantity: 1 });
+                }
+
+                this.syncCartBadges();
+                this.toast(`Added: ${matchedItem.title}`);
+            },
+
+            adjustQty(itemId, adjustment) {
+                const item = this.state.cart.find(c => c.id === itemId);
+                if(item) {
+                    item.quantity += adjustment;
+                    if(item.quantity <= 0) {
+                        this.state.cart = this.state.cart.filter(c => c.id !== itemId);
+                    }
+                }
+                this.syncCartBadges();
+                this.refreshCheckoutCore();
+            },
+
+            syncCartBadges() {
+                const sum = this.state.cart.reduce((total, object) => total + object.quantity, 0);
+                document.getElementById('badge-desktop').innerText = sum;
+                document.getElementById('badge-mobile').innerText = sum;
+            },
+
+            togglePay(mode) {
+                document.getElementById('seg-momo').classList.remove('active');
+                document.getElementById('seg-card').classList.remove('active');
+                document.getElementById('panel-momo').classList.remove('active');
+                document.getElementById('panel-card').classList.remove('active');
+
+                document.getElementById(`seg-${mode}`).classList.add('active');
+                document.getElementById(`panel-${mode}`).classList.add('active');
+                this.state.activePayMethod = mode;
+            },
+
+            /* HIGH-ACCURACY NATIVE GEOLOCATION ENGINE */
+            fetchCoordinates() {
+                if (!navigator.geolocation) {
+                    this.toast("❌ Geolocation is not supported by your browser.");
+                    return;
+                }
+
+                const geoBtn = document.getElementById('btn-lock-geo');
+                geoBtn.innerText = "⏳";
+                this.toast("🛰️ Querying satellite... please allow location permission access.");
+
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const latitude = position.coords.latitude;
+                        const longitude = position.coords.longitude;
+                        
+                        // Formulates high accuracy Google Maps query string
+                        this.state.latLngMapUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
+                        
+                        geoBtn.innerText = "✅";
+                        geoBtn.style.borderColor = "var(--success-color)";
+                        this.toast("🎯 GPS Coordinates secured successfully!");
+                        
+                        // Updates UI field subtly to assure the client
+                        const addressField = document.getElementById('inp-address');
+                        if (!addressField.value.includes("[GPS Location Attached]")) {
+                            addressField.value = (addressField.value ? addressField.value + " " : "") + "[GPS Location Attached]";
+                        }
+                    },
+                    (error) => {
+                        geoBtn.innerText = "📍";
+                        switch(error.code) {
+                            case error.PERMISSION_DENIED:
+                                this.toast("❌ Request Denied. Please unlock location services in your phone system settings.");
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                this.toast("❌ Signal Weak. Network position details unavailable.");
+                                break;
+                            case error.TIMEOUT:
+                                this.toast("❌ Connection Timeout. Satellite request dropped.");
+                                break;
+                            default:
+                                this.toast("❌ Failed to resolve device location coordinates.");
+                        }
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
+            },
+
+            refreshCheckoutCore() {
+                const structureSink = document.getElementById('cart-item-sink');
+                const callActionBtn = document.getElementById('btn-submit-order');
+                structureSink.innerHTML = '';
+
+                if(this.state.cart.length === 0) {
+                    structureSink.innerHTML = '<div class="empty-notice">Your food basket is completely empty.</div>';
+                    document.getElementById('txt-sub').innerText = "GH₵ 0.00";
+                    document.getElementById('txt-total').innerText = "GH₵ 0.00";
+                    callActionBtn.style.opacity = '0.4';
+                    callActionBtn.style.pointerEvents = 'none';
+                    return;
+                }
+
+                callActionBtn.style.opacity = '1';
+                callActionBtn.style.pointerEvents = 'auto';
+
+                let subSum = 0;
+                this.state.cart.forEach(c => {
+                    subSum += (c.price * c.quantity);
+                    const row = document.createElement('div');
+                    row.className = 'cart-mini-item';
+                    row.innerHTML = `
+                        <img src="${c.img}" class="cart-mini-img">
+                        <div class="cart-mini-info">
+                            <div class="cart-mini-name">${c.title}</div>
+                            <div class="cart-mini-price">GH₵ ${c.price * c.quantity}</div>
+                        </div>
+                        <div class="qty-picker">
+                            <button onclick="app.adjustQty('${c.id}', -1)">-</button>
+                            <span>${c.quantity}</span>
+                            <button onclick="app.adjustQty('${c.id}', 1)">+</button>
+                        </div>
+                    `;
+                    structureSink.appendChild(row);
+                });
+
+                document.getElementById('txt-sub').innerText = `GH₵ ${subSum.toFixed(2)}`;
+                document.getElementById('txt-total').innerText = `GH₵ ${(subSum + this.state.deliveryCharge).toFixed(2)}`;
+            },
+
+            executePayment() {
+                const fname = document.getElementById('inp-fname').value;
+                const lname = document.getElementById('inp-lname').value;
+                const tel = document.getElementById('inp-phone').value;
+                const loc = document.getElementById('inp-address').value;
+
+                if(!fname || !tel || !loc) {
+                    this.toast("⚠️ Missing customer or location info.");
+                    return;
+                }
+
+                if(this.state.cart.length === 0) {
+                    this.toast("⚠️ Your basket is empty.");
+                    return;
+                }
+
+                const btnLabel = document.getElementById('txt-btn-label');
+                const spinner = document.getElementById('pay-spinner');
+                const executionBtn = document.getElementById('btn-submit-order');
+
+                btnLabel.style.display = 'none';
+                spinner.style.display = 'block';
+                executionBtn.style.pointerEvents = 'none';
+
+                let totalAmount = 0;
+                let orderItemsText = "";
+                
+                this.state.cart.forEach(item => {
+                    orderItemsText += `• ${item.quantity}x ${item.title} (GH₵ ${item.price * item.quantity})\n`;
+                    totalAmount += (item.price * item.quantity);
+                });
+                
+                const finalTotal = totalAmount + this.state.deliveryCharge;
+
+                // Builds the precise Google Maps data field line conditionally
+                const locationMapLine = this.state.latLngMapUrl ? `🗺️ *Google Maps Live Pin:* ${this.state.latLngMapUrl}\n` : `🗺️ *Google Maps Live Pin:* Not Provided By User\n`;
+
+                const whatsappMessage = `🔥 *NEW ORDER RECEIVED!* 🔥\n\n` +
+                                        `👤 *Customer:* ${fname} ${lname}\n` +
+                                        `📞 *Phone:* ${tel}\n` +
+                                        `📍 *Location:* ${loc}\n` +
+                                        locationMapLine + `\n` +
+                                        `🛒 *Items Ordered:*\n${orderItemsText}\n` +
+                                        `💵 *Subtotal:* GH₵ ${totalAmount.toFixed(2)}\n` +
+                                        `🛵 *Delivery Run:* GH₵ ${this.state.deliveryCharge.toFixed(2)}\n` +
+                                        `💰 *Total Bill:* GH₵ ${finalTotal.toFixed(2)}\n\n` +
+                                        `Please reply to confirm preparation!`;
+
+                const encodedMessage = encodeURIComponent(whatsappMessage);
+                const myWhatsAppNumber = "233559206640"; 
+
+                setTimeout(() => {
+                    btnLabel.style.display = 'inline-block';
+                    spinner.style.display = 'none';
+                    executionBtn.style.pointerEvents = 'auto';
+                    
+                    window.open(`https://wa.me/${myWhatsAppNumber}?text=${encodedMessage}`, '_blank');
+                    
+                    this.navigate('success');
+                }, 1800);
+            },
+
+            clearAndReset() {
+                this.state.cart = [];
+                this.state.latLngMapUrl = "";
+                this.syncCartBadges();
+                document.getElementById('inp-fname').value = '';
+                document.getElementById('inp-lname').value = '';
+                document.getElementById('inp-phone').value = '';
+                document.getElementById('inp-address').value = '';
+                
+                const geoBtn = document.getElementById('btn-lock-geo');
+                geoBtn.innerText = "📍";
+                geoBtn.style.borderColor = "var(--glass-border)";
+                
+                this.navigate('home');
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
